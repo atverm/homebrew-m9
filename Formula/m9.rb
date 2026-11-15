@@ -16,8 +16,8 @@
 class M9 < Formula
   desc "Modula-9: a Wirth-family language for code an AI agent writes and a person audits"
   homepage "https://github.com/atverm/m9c"
-  url "https://github.com/atverm/m9c/releases/download/v0.27.1/m9-0.27.1.tar.gz"
-  sha256 "ddac1d740e3ccc7a0e33428a3d8d0dea8183d20b1ccdd20da06450011ab502fb"
+  url "https://github.com/atverm/m9c/releases/download/v0.28.0/m9-0.28.0.tar.gz"
+  sha256 "bcb1e29f6e11db8b5c6fbed39abe331437b139265c59fe717110bb106c6eb1ec"
   license "GPL-3.0-or-later"
   # the public mirror follows the private main; --HEAD builds what the
   # next release will carry
@@ -68,6 +68,31 @@ class M9 < Formula
     end
   end
 
+  # THE LIBRARY, COMPILED (docs/run-cache-plan.md, stage 3).  The
+  # cache's stamp names the m9c binary, and Homebrew may still rewrite
+  # and sign the binary after `install`.  So the cache is filled here,
+  # after all of that: the installed m9c compiles every library module
+  # once, both forms, about two minutes.  A script's first run then
+  # compiles no library module.  The cache is written beside the
+  # library's sources, where m9c looks for it.
+  def post_install
+    lib_m9 = lib/"m9"
+    cache = lib_m9/"cache"
+    rm_r cache if cache.exist?
+    mods = Dir[lib_m9/"*.m9"].map { |f| File.basename(f, ".m9") }.sort
+    mktemp do
+      File.write("FillAll.m9",
+                 "MODULE FillAll ;\n" + mods.map { |m| "IMPORT #{m} ;\n" }.join +
+                 "BEGIN\nEND FillAll.\n")
+      # CC unset: m9c then drives <prefix>/gcc/bin/gcc, as for a user,
+      # and the cache's keys name that compiler
+      with_env(M9LIBRARY: lib_m9.to_s, CC: nil) do
+        system bin/"m9c", "--fill-cache", cache, "--run", "FillAll.m9"
+        system bin/"m9c", "--fill-cache", cache, "--cell", "FillAll.m9"
+      end
+    end
+  end
+
   def caveats
     <<~EOS
       m9c drives Homebrew's gcc (#{opt_prefix}/gcc/bin/gcc) and links
@@ -76,8 +101,8 @@ class M9 < Formula
       The VS Code extension is at #{opt_share}/m9/vscode-m9; link it once:
         ln -s #{opt_share}/m9/vscode-m9 ~/.vscode/extensions/atverm.m9-lang-0.2.0
 
-      macOS support is experimental: the compiler and its gates are
-      verified on Apple silicon; Intel Macs are untested.
+      The compiler and its gates are verified on Apple silicon;
+      Intel Macs are untested.
     EOS
   end
 
@@ -93,6 +118,15 @@ class M9 < Formula
     EOS
     system bin/"m9c", "--make", "-o", "hello", "Hello.m9"
     assert_equal "hello from m9 on macOS\n", shell_output("./hello")
+    # the shipped library: a first --run compiles no library module
+    assert_path_exists lib/"m9/cache/stamp"
+    # (CC unset, as for a user: brew's test sets it, and a CC of
+    # another name is another key, which compiles its own modules)
+    ENV["M9CACHE"] = (testpath/"cache").to_s
+    ENV.delete("CC")
+    out = shell_output("#{bin}/m9c -v --run Hello.m9 2>&1")
+    assert_match "hello from m9 on macOS", out
+    refute_match %r{/Io\.c }, out
     assert_match "m9c ", shell_output("#{bin}/m9c --version")
   end
 end
