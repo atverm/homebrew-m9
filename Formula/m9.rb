@@ -16,8 +16,8 @@
 class M9 < Formula
   desc "Modula-9: a Wirth-family language for code an AI agent writes and a person audits"
   homepage "https://github.com/atverm/m9c"
-  url "https://github.com/atverm/m9c/releases/download/v0.28.0/m9-0.28.0.tar.gz"
-  sha256 "bcb1e29f6e11db8b5c6fbed39abe331437b139265c59fe717110bb106c6eb1ec"
+  url "https://github.com/atverm/m9c/releases/download/v0.28.1/m9-0.28.1.tar.gz"
+  sha256 "b5380d0b12bed90be6913d5964e7b24ce5009492189ae4dd9cbeb08685c11437"
   license "GPL-3.0-or-later"
   # the public mirror follows the private main; --HEAD builds what the
   # next release will carry
@@ -79,7 +79,12 @@ class M9 < Formula
     lib_m9 = lib/"m9"
     cache = lib_m9/"cache"
     rm_r cache if cache.exist?
-    mods = Dir[lib_m9/"*.m9"].map { |f| File.basename(f, ".m9") }.sort
+    # A program MODULE (Lsp, M9fmt, M9elide) is left out: it exports
+    # nothing, and an IMPORT of one is refused since 0.28.1.  This is
+    # build.sh's fill_source; the 0.28.1 cut stopped here.
+    mods = Dir[lib_m9/"*.m9"]
+           .select { |f| File.read(f) =~ /^([A-Z]+ )*DEFINITION MODULE / }
+           .map { |f| File.basename(f, ".m9") }.sort
     mktemp do
       File.write("FillAll.m9",
                  "MODULE FillAll ;\n" + mods.map { |m| "IMPORT #{m} ;\n" }.join +
