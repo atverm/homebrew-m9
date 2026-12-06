@@ -16,8 +16,8 @@
 class M9 < Formula
   desc "Modula-9: a Wirth-family language for code an AI agent writes and a person audits"
   homepage "https://github.com/atverm/m9c"
-  url "https://github.com/atverm/m9c/releases/download/v0.29.3/m9-0.29.3.tar.gz"
-  sha256 "f6b66ea0c8416e2e7e2618f115cc3302daae63553642a1f0c23a0ebe0b2c8242"
+  url "https://github.com/atverm/m9c/releases/download/v0.30.0/m9-0.30.0.tar.gz"
+  sha256 "2bb0b9bcfbd7ed3360b47ba3514c96235a99d4cf1cdb41b2eb1be6142080fd92"
   license "GPL-3.0-or-later"
   # the public mirror follows the private main; --HEAD builds what the
   # next release will carry
